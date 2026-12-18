@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CertVault — Certificate & Achievement Logger</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <header class="navbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <h1>CertVault</h1>
+      <span class="badge">v1.0</span>
+    </div>
+    <div class="nav-actions">
+      <button id="exportBtn" class="btn btn-ghost" title="Export data as JSON">Export JSON</button>
+      <label class="btn btn-ghost file-label" title="Import JSON backup">
+        Import JSON
+        <input type="file" id="importInput" accept=".json" hidden />
+      </label>
+      <button id="openModalBtn" class="btn btn-primary">+ Log Achievement</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Stats Overview -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Logged</span>
+        <strong class="stat-value" id="statTotal">0</strong>
+      </div>
+      <div class="stat-card accent-cyan">
+        <span class="stat-label">Certifications</span>
+        <strong class="stat-value" id="statCerts">0</strong>
+      </div>
+      <div class="stat-card accent-purple">
+        <span class="stat-label">Hackathons</span>
+        <strong class="stat-value" id="statHacks">0</strong>
+      </div>
+      <div class="stat-card accent-green">
+        <span class="stat-label">Workshops</span>
+        <strong class="stat-value" id="statWorkshops">0</strong>
+      </div>
+    </section>
+
+    <!-- Controls Bar -->
+    <section class="controls">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="Search by title, issuer, or skill tag..." />
+      </div>
+      <div class="filter-group" id="filterGroup">
+        <button class="filter-btn active" data-filter="All">All</button>
+        <button class="filter-btn" data-filter="Certification">Certifications</button>
+        <button class="filter-btn" data-filter="Hackathon">Hackathons</button>
+        <button class="filter-btn" data-filter="Workshop">Workshops</button>
+        <button class="filter-btn" data-filter="Award">Awards</button>
+      </div>
+    </section>
+
+    <!-- Achievements Grid -->
+    <section id="cardsGrid" class="cards-grid"></section>
+
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon">◈</div>
+      <h3>No achievements logged yet</h3>
+      <p>Start building your portfolio by logging your first workshop, hackathon, or certification.</p>
+      <button class="btn btn-primary" onclick="document.getElementById('openModalBtn').click()">+ Log First Achievement</button>
+    </div>
+  </main>
+
+  <!-- Add / Edit Achievement Modal -->
+  <div id="entryModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Log New Achievement</h2>
+        <button class="close-btn" id="closeEntryModal">&times;</button>
+      </div>
+      <form id="entryForm">
+        <input type="hidden" id="editId" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="title">Title *</label>
+            <input type="text" id="title" required placeholder="e.g., AWS Cloud Foundations" />
+          </div>
+          <div class="form-group">
+            <label for="category">Category *</label>
+            <select id="category" required>
+              <option value="Certification">Certification</option>
+              <option value="Hackathon">Hackathon</option>
+              <option value="Workshop">Workshop</option>
+              <option value="Award">Award</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="issuer">Issuer / Organizer *</label>
+            <input type="text" id="issuer" required placeholder="e.g., Amazon Web Services" />
+          </div>
+          <div class="form-group">
+            <label for="date">Date Earned *</label>
+            <input type="date" id="date" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="credentialId">Credential ID (Optional)</label>
+            <input type="text" id="credentialId" placeholder="e.g., CERT-2026-8841" />
+          </div>
+          <div class="form-group">
+            <label for="verifyUrl">Verification URL (Optional)</label>
+            <input type="url" id="verifyUrl" placeholder="https://..." />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="skills">Skills / Tags (comma-separated)</label>
+          <input type="text" id="skills" placeholder="e.g., Python, Cloud, REST APIs, Teamwork" />
+        </div>
+
+        <div class="form-group">
+          <label for="highlight">Key Takeaway / Outcome (Used in LinkedIn Post)</label>
+          <textarea id="highlight" rows="2" placeholder="e.g., Built a real-time alert system in 24 hours and placed in the Top 5."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="certImage">Certificate Image (Optional — stored locally)</label>
+          <input type="file" id="certImage" accept="image/*" />
+          <div id="imagePreviewWrap" class="img-preview hidden">
+            <img id="imagePreview" src="" alt="Preview" />
+            <button type="button" id="removeImgBtn" class="btn btn-xs">Remove</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelEntryBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Achievement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LinkedIn Post Generator Modal -->
+  <div id="linkedinModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h2>LinkedIn Post Generator</h2>
+        <button class="close-btn" id="closeLinkedinModal">&times;</button>
+      </div>
+      <div class="tone-selector">
+        <span>Tone:</span>
+        <button class="tone-btn active" data-tone="professional">Professional</button>
+        <button class="tone-btn" data-tone="story">Storytelling</button>
+        <button class="tone-btn" data-tone="concise">Short & Punchy</button>
+      </div>
+      <textarea id="generatedPost" class="post-output" rows="12"></textarea>
+      <div class="post-meta">
+        <span id="charCount">0 / 3000 characters</span>
+        <div class="post-actions">
+          <button class="btn btn-ghost" id="regenerateBtn">Shuffle Hook</button>
+          <button class="btn btn-primary" id="copyPostBtn">Copy Post</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
